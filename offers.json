@@ -1,0 +1,67 @@
+{
+  "updatedAt": "2026-12-31T22:22:42.272001",
+  "offers": [
+    {
+      "id": "auto-e1",
+      "store": "edeka",
+      "category": "Kühlregal",
+      "title": "Kerrygold Original Irische Butter",
+      "price": "1,79 €",
+      "oldPrice": "3,49 €",
+      "discount": "-48%",
+      "emoji": "🧈",
+      "note": "250g Packung",
+      "validity": "Mo., 28.12. – Sa., 02.01.",
+      "variants": [
+        "Ungesalzen",
+        "Gesalzen"
+      ]
+    },
+    {
+      "id": "auto-r1",
+      "store": "rewe",
+      "category": "Pflanzlich",
+      "title": "Oatly Haferdrink",
+      "price": "1,49 €",
+      "oldPrice": "2,29 €",
+      "discount": "-35%",
+      "emoji": "🥛",
+      "note": "1 Liter Packung",
+      "validity": "Mo., 28.12. – Sa., 02.01.",
+      "variants": [
+        "Barista Edition",
+        "Voll",
+        "Halbfett"
+      ]
+    },
+    {
+      "id": "auto-l1",
+      "store": "lidl",
+      "category": "Obst & Gemüse",
+      "title": "Frische Heidelbeeren",
+      "price": "1,89 €",
+      "oldPrice": "3,29 €",
+      "discount": "-42%",
+      "emoji": "🫐",
+      "note": "300g Schale",
+      "validity": "Mo., 28.12. – Sa., 02.01."
+    },
+    {
+      "id": "auto-d1",
+      "store": "dm",
+      "category": "Pflege",
+      "title": "Balea Duschgel",
+      "price": "0,65 €",
+      "oldPrice": "0,95 €",
+      "discount": "-31%",
+      "emoji": "🧴",
+      "note": "300ml Flasche",
+      "validity": "Mo., 28.12. – Sa., 09.01.",
+      "variants": [
+        "Sensitiv",
+        "Kokos & Nektarine",
+        "Fresh Lime"
+      ]
+    }
+  ]
+}
