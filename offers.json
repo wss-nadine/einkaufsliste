@@ -1,67 +1,255 @@
-{
-  "updatedAt": "2026-12-31T22:22:42.272001",
-  "offers": [
-    {
-      "id": "auto-e1",
-      "store": "edeka",
-      "category": "Kühlregal",
-      "title": "Kerrygold Original Irische Butter",
-      "price": "1,79 €",
-      "oldPrice": "3,49 €",
-      "discount": "-48%",
-      "emoji": "🧈",
-      "note": "250g Packung",
-      "validity": "Mo., 28.12. – Sa., 02.01.",
-      "variants": [
-        "Ungesalzen",
-        "Gesalzen"
-      ]
-    },
-    {
-      "id": "auto-r1",
-      "store": "rewe",
-      "category": "Pflanzlich",
-      "title": "Oatly Haferdrink",
-      "price": "1,49 €",
-      "oldPrice": "2,29 €",
-      "discount": "-35%",
-      "emoji": "🥛",
-      "note": "1 Liter Packung",
-      "validity": "Mo., 28.12. – Sa., 02.01.",
-      "variants": [
-        "Barista Edition",
-        "Voll",
-        "Halbfett"
-      ]
-    },
-    {
-      "id": "auto-l1",
-      "store": "lidl",
-      "category": "Obst & Gemüse",
-      "title": "Frische Heidelbeeren",
-      "price": "1,89 €",
-      "oldPrice": "3,29 €",
-      "discount": "-42%",
-      "emoji": "🫐",
-      "note": "300g Schale",
-      "validity": "Mo., 28.12. – Sa., 02.01."
-    },
-    {
-      "id": "auto-d1",
-      "store": "dm",
-      "category": "Pflege",
-      "title": "Balea Duschgel",
-      "price": "0,65 €",
-      "oldPrice": "0,95 €",
-      "discount": "-31%",
-      "emoji": "🧴",
-      "note": "300ml Flasche",
-      "validity": "Mo., 28.12. – Sa., 09.01.",
-      "variants": [
-        "Sensitiv",
-        "Kokos & Nektarine",
-        "Fresh Lime"
-      ]
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+
+# Konfiguration deiner 4 Märkte in Münster
+STORES = [
+    {"id": "edeka", "name": "Edeka Hafenmarkt", "address": "Hansaring 52, 48155 Münster", "zip": "48155"},
+    {"id": "rewe", "name": "Rewe Hansaring", "address": "Hansaring 59-65, 48155 Münster", "zip": "48155"},
+    {"id": "lidl", "name": "Lidl Friedrich-Ebert-Straße", "address": "Friedrich-Ebert-Straße 17, 48153 Münster", "zip": "48153"},
+    {"id": "dm", "name": "dm am Hansaring", "address": "Hansaring 52, 48155 Münster", "zip": "48155"},
+]
+
+def current_week_validity(days=5):
+    """Erzeugt den aktuellen Gültigkeitszeitraum (Montag bis Samstag)."""
+    today = datetime.now()
+    monday = today - timedelta(days=today.weekday())
+    end = monday + timedelta(days=days)
+    return f"Mo., {monday.strftime('%d.%m.')} – Sa., {end.strftime('%d.%m.')}"
+
+def fetch_offers_for_store(store):
+    """
+    Platzhalter-Schnittstelle für echte Prospekt-Daten.
+    Hier kannst du später eine offizielle Angebots-API (z.B. Kaufda/Marktguru/Store-Feed)
+    oder einen eigenen JSON-Import anbinden.
+    """
+    validity = current_week_validity(days=12 if store["id"] == "dm" else 5)
+    sample_data = {
+        "edeka": [
+            {
+                "id": "auto-e1",
+                "store": "edeka",
+                "category": "Kühlregal",
+                "title": "Kerrygold Original Irische Butter",
+                "price": "1,79 €",
+                "oldPrice": "3,49 €",
+                "discount": "-48%",
+                "emoji": "🧈",
+                "note": "250g Packung",
+                "validity": validity,
+                "variants": ["Ungesalzen", "Gesalzen"],
+            },
+            {
+                "id": "auto-e2",
+                "store": "edeka",
+                "category": "Kaffee",
+                "title": "Lavazza Caffè Crema / Espresso",
+                "price": "11,99 €",
+                "oldPrice": "17,99 €",
+                "discount": "-33%",
+                "emoji": "☕",
+                "note": "1kg ganze Bohne",
+                "validity": validity,
+                "variants": ["Caffè Crema Classico", "Crema e Aroma", "Espresso Italiano"],
+            },
+            {
+                "id": "auto-e3",
+                "store": "edeka",
+                "category": "Molkerei",
+                "title": "Ehrmann Almighurt Fruchtjoghurt",
+                "price": "0,39 €",
+                "oldPrice": "0,79 €",
+                "discount": "-50%",
+                "emoji": "🥣",
+                "note": "150g Becher",
+                "validity": validity,
+                "variants": ["Erdbeere", "Kirsche", "Pfirsich-Maracuja", "Vanille", "Natur"],
+            },
+            {
+                "id": "auto-e4",
+                "store": "edeka",
+                "category": "Vorrat",
+                "title": "Barilla Pasta",
+                "price": "0,99 €",
+                "oldPrice": "1,99 €",
+                "discount": "-50%",
+                "emoji": "🍝",
+                "note": "500g Packung",
+                "validity": validity,
+                "variants": ["Spaghetti No.5", "Penne Rigate", "Fusilli", "Farfalle"],
+            },
+        ],
+        "rewe": [
+            {
+                "id": "auto-r1",
+                "store": "rewe",
+                "category": "Pflanzlich",
+                "title": "Oatly Haferdrink",
+                "price": "1,49 €",
+                "oldPrice": "2,29 €",
+                "discount": "-35%",
+                "emoji": "🥛",
+                "note": "1 Liter Packung",
+                "validity": validity,
+                "variants": ["Barista Edition", "Voll", "Halbfett", "Schoko"],
+            },
+            {
+                "id": "auto-r2",
+                "store": "rewe",
+                "category": "Käse",
+                "title": "Gouda mittelalt am Stück",
+                "price": "1,99 €",
+                "oldPrice": "2,99 €",
+                "discount": "-33%",
+                "emoji": "🧀",
+                "note": "250g Stück",
+                "validity": validity,
+            },
+            {
+                "id": "auto-r3",
+                "store": "rewe",
+                "category": "Obst & Gemüse",
+                "title": "Rispen-Tomaten",
+                "price": "1,69 €",
+                "oldPrice": "2,79 €",
+                "discount": "-39%",
+                "emoji": "🍅",
+                "note": "1kg Schale",
+                "validity": validity,
+            },
+            {
+                "id": "auto-r4",
+                "store": "rewe",
+                "category": "Getränke",
+                "title": "fritz-kola / fritz-limo",
+                "price": "1,19 €",
+                "oldPrice": "1,59 €",
+                "discount": "-25%",
+                "emoji": "🥤",
+                "note": "0,33l zzgl. Pfand",
+                "validity": validity,
+                "variants": ["fritz-kola Original", "fritz-kola Superzero", "Zitrone", "Orange", "Rhabarber"],
+            },
+        ],
+        "lidl": [
+            {
+                "id": "auto-l1",
+                "store": "lidl",
+                "category": "Obst & Gemüse",
+                "title": "Frische Heidelbeeren",
+                "price": "1,89 €",
+                "oldPrice": "3,29 €",
+                "discount": "-42%",
+                "emoji": "🫐",
+                "note": "300g Schale",
+                "validity": validity,
+            },
+            {
+                "id": "auto-l2",
+                "store": "lidl",
+                "category": "Haushalt",
+                "title": "Persil Waschmittel",
+                "price": "12,49 €",
+                "oldPrice": "18,99 €",
+                "discount": "-34%",
+                "emoji": "🧺",
+                "note": "50 Waschladungen",
+                "validity": validity,
+                "variants": ["Universal Pulver", "Color Gel", "Sensitive Megaperls", "Discs Color"],
+            },
+            {
+                "id": "auto-l3",
+                "store": "lidl",
+                "category": "Backwaren",
+                "title": "Steinofen-Baguette",
+                "price": "0,69 €",
+                "oldPrice": "0,99 €",
+                "discount": "-30%",
+                "emoji": "🥖",
+                "note": "250g frisch gebacken",
+                "validity": validity,
+                "variants": ["Classic", "Mehrkorn", "Kräuterbutter"],
+            },
+            {
+                "id": "auto-l4",
+                "store": "lidl",
+                "category": "Kühlregal",
+                "title": "Griechischer Joghurt 10%",
+                "price": "1,99 €",
+                "oldPrice": "2,69 €",
+                "discount": "-26%",
+                "emoji": "🥄",
+                "note": "1kg Eimer (Lidl Plus)",
+                "validity": validity,
+            },
+        ],
+        "dm": [
+            {
+                "id": "auto-d1",
+                "store": "dm",
+                "category": "Pflege",
+                "title": "Balea Duschgel",
+                "price": "0,65 €",
+                "oldPrice": "0,95 €",
+                "discount": "-31%",
+                "emoji": "🧴",
+                "note": "300ml Flasche",
+                "validity": validity,
+                "variants": ["Sensitiv", "Kokos & Nektarine", "Buttermilk & Lemon", "Fresh Lime"],
+            },
+            {
+                "id": "auto-d2",
+                "store": "dm",
+                "category": "Bio-Food",
+                "title": "dmBio Cashewkerne",
+                "price": "2,45 €",
+                "oldPrice": "3,15 €",
+                "discount": "-22%",
+                "emoji": "🥜",
+                "note": "200g Beutel",
+                "validity": validity,
+                "variants": ["Naturbelassen", "Geröstet & gesalzen"],
+            },
+            {
+                "id": "auto-d3",
+                "store": "dm",
+                "category": "Hygiene",
+                "title": "Sanft&Sicher Toilettenpapier",
+                "price": "3,95 €",
+                "oldPrice": "4,75 €",
+                "discount": "-16%",
+                "emoji": "🧻",
+                "note": "10 Rollen, 3-lagig",
+                "validity": validity,
+            },
+            {
+                "id": "auto-d4",
+                "store": "dm",
+                "category": "Zahnpflege",
+                "title": "Dontodent Zahnpasta",
+                "price": "0,85 €",
+                "oldPrice": "1,15 €",
+                "discount": "-26%",
+                "emoji": "🪥",
+                "note": "125ml Tube",
+                "validity": validity,
+                "variants": ["Brillant Weiss", "Kräuter", "Sensitiv", "Black Shine"],
+            },
+        ],
     }
-  ]
-}
+    return sample_data.get(store["id"], [])
+
+def main():
+    all_offers = []
+    for store in STORES:
+        all_offers.extend(fetch_offers_for_store(store))
+
+    output = {
+        "updatedAt": datetime.now().isoformat(),
+        "offers": all_offers,
+    }
+    Path("offers.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"offers.json erfolgreich aktualisiert ({len(all_offers)} Angebote).")
+
+if __name__ == "__main__":
+    main()
