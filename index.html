@@ -753,7 +753,15 @@
         if (!res.ok) return;
         const data = await res.json();
         if (Array.isArray(data.offers) && data.offers.length > 0) {
-          autoOffers = data.offers;
+          // Nur ersetzen, wenn offers.json mindestens so viele Angebote liefert wie die Vorlage
+          if (data.offers.length >= DEFAULT_OFFERS.length) {
+            autoOffers = data.offers;
+          } else {
+            // Sonst bestehende Vorlage-Angebote beibehalten und neue aus offers.json ergänzen
+            const existingIds = new Set(DEFAULT_OFFERS.map((o) => o.id));
+            const extra = data.offers.filter((o) => !existingIds.has(o.id));
+            autoOffers = [...extra, ...DEFAULT_OFFERS];
+          }
           renderOffers();
         }
       } catch {
