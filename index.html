@@ -591,8 +591,8 @@
         name: 'Edeka',
         fullName: 'Edeka Hafenmarkt',
         address: 'Hansaring 52, 48155 Münster',
-        validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
-        brochureUrl: 'https://www.edeka.de/eh/rhein-ruhr/edeka-hafenmarkt-hansaring-52/angebote.jsp',
+        validity: 'Gültig: Aktuelle Woche',
+        brochureUrl: 'https://www.edeka.de/eh/rhein-ruhr/edeka-hafenmarkt-hansaring-52/angebote.jsp#prospekt',
         emoji: '🟡',
         badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300',
         activeTabClass: 'bg-yellow-400 text-blue-950 border-yellow-500 shadow-sm',
@@ -605,8 +605,8 @@
         name: 'Rewe',
         fullName: 'Rewe Hansaring',
         address: 'Hansaring 59–65, 48155 Münster',
-        validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
-        brochureUrl: 'https://www.rewe.de/angebote/muenster/',
+        validity: 'Gültig: Aktuelle Woche',
+        brochureUrl: 'https://www.rewe.de/angebote/muenster/48155/?ecid=prospekt',
         emoji: '🔴',
         badgeClass: 'bg-red-50 text-red-700 border-red-200',
         activeTabClass: 'bg-red-600 text-white border-red-600 shadow-sm',
@@ -619,7 +619,7 @@
         name: 'Lidl',
         fullName: 'Lidl Friedrich-Ebert-Straße',
         address: 'Friedrich-Ebert-Straße 17, 48153 Münster',
-        validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
+        validity: 'Gültig: Aktuelle Woche',
         brochureUrl: 'https://www.lidl.de/c/online-prospekte/s10005610',
         emoji: '🔵',
         badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
@@ -633,7 +633,7 @@
         name: 'dm',
         fullName: 'dm am Hansaring',
         address: 'Hansaring 52, 48155 Münster',
-        validity: 'Gültig: Mo., 28.12. – Sa., 09.01.',
+        validity: 'Gültig: Aktuelle Angebote',
         brochureUrl: 'https://www.dm.de/search?query=angebot',
         emoji: '🟣',
         badgeClass: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
@@ -659,32 +659,8 @@
 
     const STORE_ORDER = ['edeka', 'rewe', 'lidl', 'dm', 'generell'];
 
-    // Default realistic weekly brochure offers for the 4 Münster stores
-    const DEFAULT_OFFERS = [
-      // Edeka Hafenmarkt
-      { id: 'def-e1', store: 'edeka', category: 'Kühlregal', title: 'Kerrygold Original Irische Butter', price: '1,79 €', oldPrice: '3,49 €', discount: '-48%', emoji: '🧈', note: '250g Packung', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Ungesalzen', 'Gesalzen'] },
-      { id: 'def-e2', store: 'edeka', category: 'Kaffee', title: 'Lavazza Caffè Crema / Espresso', price: '11,99 €', oldPrice: '17,99 €', discount: '-33%', emoji: '☕', note: '1kg ganze Bohne', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Caffè Crema Classico', 'Crema e Aroma', 'Espresso Italiano'] },
-      { id: 'def-e3', store: 'edeka', category: 'Molkerei', title: 'Ehrmann Almighurt Fruchtjoghurt', price: '0,39 €', oldPrice: '0,79 €', discount: '-50%', emoji: '🥣', note: '150g Becher', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Erdbeere', 'Kirsche', 'Pfirsich-Maracuja', 'Vanille', 'Natur'] },
-      { id: 'def-e4', store: 'edeka', category: 'Vorrat', title: 'Barilla Pasta', price: '0,99 €', oldPrice: '1,99 €', discount: '-50%', emoji: '🍝', note: '500g Packung', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Spaghetti No.5', 'Penne Rigate', 'Fusilli', 'Farfalle'] },
-
-      // Rewe Hansaring
-      { id: 'def-r1', store: 'rewe', category: 'Pflanzlich', title: 'Oatly Haferdrink', price: '1,49 €', oldPrice: '2,29 €', discount: '-35%', emoji: '🥛', note: '1 Liter Packung', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Barista Edition', 'Voll', 'Halbfett', 'Schoko'] },
-      { id: 'def-r2', store: 'rewe', category: 'Käse', title: 'Gouda mittelalt am Stück', price: '1,99 €', oldPrice: '2,99 €', discount: '-33%', emoji: '🧀', note: '250g Stück', validity: 'Mo., 28.12. – Sa., 02.01.' },
-      { id: 'def-r3', store: 'rewe', category: 'Obst & Gemüse', title: 'Rispen-Tomaten', price: '1,69 €', oldPrice: '2,79 €', discount: '-39%', emoji: '🍅', note: '1kg Schale', validity: 'Mo., 28.12. – Sa., 02.01.' },
-      { id: 'def-r4', store: 'rewe', category: 'Getränke', title: 'fritz-kola / fritz-limo', price: '1,19 €', oldPrice: '1,59 €', discount: '-25%', emoji: '🥤', note: '0,33l zzgl. Pfand', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['fritz-kola Original', 'fritz-kola Superzero', 'Zitrone', 'Orange', 'Rhabarber'] },
-
-      // Lidl Friedrich-Ebert-Straße
-      { id: 'def-l1', store: 'lidl', category: 'Obst & Gemüse', title: 'Frische Heidelbeeren', price: '1,89 €', oldPrice: '3,29 €', discount: '-42%', emoji: '🫐', note: '300g Schale', validity: 'Mo., 28.12. – Sa., 02.01.' },
-      { id: 'def-l2', store: 'lidl', category: 'Haushalt', title: 'Persil Waschmittel', price: '12,49 €', oldPrice: '18,99 €', discount: '-34%', emoji: '🧺', note: '50 Waschladungen', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Universal Pulver', 'Color Gel', 'Sensitive Megaperls', 'Discs Color'] },
-      { id: 'def-l3', store: 'lidl', category: 'Backwaren', title: 'Steinofen-Baguette', price: '0,69 €', oldPrice: '0,99 €', discount: '-30%', emoji: '🥖', note: '250g frisch gebacken', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Classic', 'Mehrkorn', 'Kräuterbutter'] },
-      { id: 'def-l4', store: 'lidl', category: 'Kühlregal', title: 'Griechischer Joghurt 10%', price: '1,99 €', oldPrice: '2,69 €', discount: '-26%', emoji: '🥄', note: '1kg Eimer (Lidl Plus)', validity: 'Mo., 28.12. – Sa., 02.01.' },
-
-      // dm am Hansaring
-      { id: 'def-d1', store: 'dm', category: 'Pflege', title: 'Balea Duschgel', price: '0,65 €', oldPrice: '0,95 €', discount: '-31%', emoji: '🧴', note: '300ml Flasche', validity: 'Mo., 28.12. – Sa., 09.01.', variants: ['Sensitiv', 'Kokos & Nektarine', 'Buttermilk & Lemon', 'Fresh Lime'] },
-      { id: 'def-d2', store: 'dm', category: 'Bio-Food', title: 'dmBio Cashewkerne', price: '2,45 €', oldPrice: '3,15 €', discount: '-22%', emoji: '🥜', note: '200g Beutel', validity: 'Mo., 28.12. – Sa., 09.01.', variants: ['Naturbelassen', 'Geröstet & gesalzen'] },
-      { id: 'def-d3', store: 'dm', category: 'Hygiene', title: 'Sanft&Sicher Toilettenpapier', price: '3,95 €', oldPrice: '4,75 €', discount: '-16%', emoji: '🧻', note: '10 Rollen, 3-lagig', validity: 'Mo., 28.12. – Sa., 09.01.' },
-      { id: 'def-d4', store: 'dm', category: 'Zahnpflege', title: 'Dontodent Zahnpasta', price: '0,85 €', oldPrice: '1,15 €', discount: '-26%', emoji: '🪥', note: '125ml Tube', validity: 'Mo., 28.12. – Sa., 09.01.', variants: ['Brillant Weiss', 'Kräuter', 'Sensitiv', 'Black Shine'] }
-    ];
+    // Keine Beispielangebote mehr – es werden nur eure eigenen/importierten Angebote (und ggf. offers.json) angezeigt.
+    const DEFAULT_OFFERS = [];
 
     // App State
     let appId = typeof __app_id !== 'undefined' ? __app_id : 'gemeinsam-einkaufen-app';
@@ -815,20 +791,12 @@
         const res = await fetch(`./offers.json?t=${Date.now()}`);
         if (!res.ok) return;
         const data = await res.json();
-        if (Array.isArray(data.offers) && data.offers.length > 0) {
-          // Nur ersetzen, wenn offers.json mindestens so viele Angebote liefert wie die Vorlage
-          if (data.offers.length >= DEFAULT_OFFERS.length) {
-            autoOffers = data.offers;
-          } else {
-            // Sonst bestehende Vorlage-Angebote beibehalten und neue aus offers.json ergänzen
-            const existingIds = new Set(DEFAULT_OFFERS.map((o) => o.id));
-            const extra = data.offers.filter((o) => !existingIds.has(o.id));
-            autoOffers = [...extra, ...DEFAULT_OFFERS];
-          }
+        if (Array.isArray(data.offers)) {
+          autoOffers = data.offers;
           renderOffers();
         }
       } catch {
-        // Fallback auf DEFAULT_OFFERS, wenn keine offers.json vorhanden ist
+        // Fallback auf leere Liste, wenn keine offers.json vorhanden ist
       }
     }
 
@@ -1453,6 +1421,19 @@
       const filtered = allOffers.filter(
         (o) => activeOfferFilter === 'alle' || o.store === activeOfferFilter
       );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-8 text-center">
+            <div class="text-3xl mb-2">🏷️</div>
+            <h3 class="text-sm font-bold text-slate-800">Noch keine Angebote gespeichert</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              Öffnet oben den aktuellen Prospekt eures Marktes, kopiert eure Funde über <strong>„📥 Importieren“</strong> hinein oder legt sie mit <strong>„+ Eigenes Angebot“</strong> an.
+            </p>
+          </div>
+        `;
+        return;
+      }
 
       grid.innerHTML = filtered
         .map((offer) => {
