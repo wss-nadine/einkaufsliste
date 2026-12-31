@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemeinsam Einkaufen</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide scrollbars on horizontal chip lists */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth countdown progress animation */
+    @keyframes shrinkBar {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+    .animate-countdown {
+      animation: shrinkBar 5s linear forwards;
+    }
+
+    /* Modal fade/slide */
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Toast animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .animate-toast {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0 text-lg">
+          🛒
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">Gemeinsam Einkaufen</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="syncLabel" class="truncate">Verbinde…</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- View Switcher Buttons (Liste / Prospekte / Regelmäßig) -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="openShareModalBtn"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-xs font-semibold"
+          title="Privaten Link teilen"
+        >
+          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span class="hidden sm:inline">Teilen</span>
+        </button>
+
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0">
+          <button id="navListBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+            Liste
+          </button>
+          <button id="navOffersBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1">
+            <span>🏷️</span>
+            <span class="hidden sm:inline">Prospekte</span>
+          </button>
+          <button id="navRegularBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1">
+            <span>⭐</span>
+            <span class="hidden sm:inline">Regelmäßig</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Store Filter Tabs (only shown in Liste view) -->
+    <div id="storeTabsBar" class="max-w-3xl mx-auto px-4 pb-2.5 overflow-x-auto no-scrollbar">
+      <div id="storeTabs" class="flex items-center gap-2 min-w-max">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-4 pb-28">
+
+    <!-- Quick Add Section (Shown in Liste view) -->
+    <section id="quickAddSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 sm:p-4 mb-5">
+      <form id="quickAddForm" class="space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="itemNameInput"
+            type="text"
+            required
+            placeholder="Was brauchen wir? (z.B. Hafermilch, Äpfel…)"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+          />
+          <div class="flex gap-2">
+            <input
+              id="itemQtyInput"
+              type="text"
+              placeholder="Menge (z.B. 2x)"
+              class="w-1/2 sm:w-28 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            />
+            <input
+              id="itemPriceInput"
+              type="text"
+              placeholder="Preis/Notiz"
+              class="w-1/2 sm:w-28 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Store Selector Chips -->
+          <div class="flex flex-wrap items-center gap-1.5" id="addStoreChips">
+            <!-- Rendered by JS -->
+          </div>
+
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Hinzufügen
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Shopping List View -->
+    <div id="listView" class="space-y-5">
+      <!-- Active items container -->
+      <div id="shoppingListContainer" class="space-y-5">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Completed / Recently Done Accordion -->
+      <section id="completedSection" class="hidden pt-2">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <button
+            id="toggleCompletedBtn"
+            class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition"
+          >
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-slate-700">Kürzlich erledigt</span>
+              <span id="completedCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <svg id="completedChevron" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </button>
+          <div id="completedListWrapper" class="hidden border-t border-slate-100">
+            <div id="completedListContainer" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </div>
+            <div class="p-3 bg-slate-50/70 flex justify-end border-t border-slate-100">
+              <button
+                id="clearCompletedBtn"
+                class="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition"
+              >
+                Alle erledigten endgültig löschen
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Brochure Offers View (Prospekt-Angebote) -->
+    <div id="offersView" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Prospekt-Angebote – Münster</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Aktuelle Wochenangebote für eure Märkte rund um den Hansaring & die Friedrich-Ebert-Straße.
+          </p>
+        </div>
+        <button
+          id="openNewOfferModalBtn"
+          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5 shrink-0"
+        >
+          <span>+</span> Eigenes Angebot
+        </button>
+      </div>
+
+      <!-- Notice Banner -->
+      <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
+        <span class="text-sm leading-none">ℹ️</span>
+        <p>
+          <strong>Hinweis:</strong> Die vorinstallierten Angebote dienen als realistische Vorlage mit aktuellem Gültigkeitszeitraum. Ihr könnt jederzeit eigene Angebote inkl. Sorten/Varianten hinzufügen oder aktualisieren.
+        </p>
+      </div>
+
+      <!-- Store Address & Validity Info Card (shown dynamically for filtered store or overview) -->
+      <div id="offerStoreInfoBar" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Offer Store Filter -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="offerFilterChips">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Offers Grid -->
+      <div id="offersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Regular / Frequent Items View (Regelmäßige Artikel) -->
+    <div id="regularView" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Regelmäßige Artikel</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Lernt automatisch aus euren bisherigen Einträgen. Mit einem Klick wieder auf die Liste setzen oder mit ⭐ anpinnen.
+          </p>
+        </div>
+        <span id="regularCountPill" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold self-start sm:self-center">0 Artikel</span>
+      </div>
+
+      <div id="regularItemsContainer" class="space-y-2.5">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Share / Private Link Modal -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🔒</span>
+          <h3 class="font-bold text-slate-900">Private Liste teilen</h3>
+        </div>
+        <button id="closeShareModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
+          <strong>Nur mit diesem Link sichtbar:</strong> Eure Liste ist unter einer zufälligen, geheimen ID gespeichert. Nur Personen, denen du diesen Link schickst, können eure Einträge sehen und bearbeiten.
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Euer geheimer Einladungslink</label>
+          <div class="flex gap-2">
+            <input
+              id="shareLinkInput"
+              type="text"
+              readonly
+              class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 focus:outline-none"
+            />
+            <button
+              id="copyShareLinkBtn"
+              class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition shrink-0"
+            >
+              Kopieren
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">Listen-Code: <span id="shareCodeBadge" class="font-mono font-semibold text-slate-600"></span></p>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <form id="joinListForm" class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-600">Bestehender Liste beitreten (Link oder Code)</label>
+          <div class="flex gap-2">
+            <input
+              id="joinListInput"
+              type="text"
+              placeholder="Link oder Code einfügen…"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+            />
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0"
+            >
+              Wechseln
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Variant Selection Modal -->
+  <div id="variantModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="variantModalTitle" class="font-bold text-slate-900 text-base">Sorte / Variante wählen</h3>
+          <p id="variantModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="closeVariantModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="variantChipsContainer" class="flex flex-wrap gap-2">
+          <!-- Rendered by JS -->
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Menge pro Auswahl</label>
+          <input
+            id="variantQtyInput"
+            type="text"
+            value="1x"
+            placeholder="z.B. 1x, 2x, 500g"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+          />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelVariantBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+            Abbrechen
+          </button>
+          <button type="button" id="confirmVariantBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            Auf die Liste setzen
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Item Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">Eintrag bearbeiten</h3>
+        <button id="closeEditModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="editItemForm" class="p-5 space-y-4">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Artikelname</label>
+          <input id="editItemName" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Menge / Einheit</label>
+            <input id="editItemQty" type="text" placeholder="z.B. 2x, 500g" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Preis / Notiz</label>
+            <input id="editItemPrice" type="text" placeholder="z.B. 1,99 €" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Laden</label>
+          <select id="editItemStore" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+            <option value="generell">Generell (ohne festen Laden)</option>
+            <option value="edeka">Edeka</option>
+            <option value="rewe">Rewe</option>
+            <option value="lidl">Lidl</option>
+            <option value="dm">dm</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input id="editItemIsOffer" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+          <span class="text-sm font-medium text-slate-700">Als Prospekt-Angebot markieren 🏷️</span>
+        </label>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="deleteFromModalBtn" class="px-3.5 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 text-sm font-semibold transition">
+            Löschen
+          </button>
+          <div class="flex gap-2">
+            <button type="button" id="cancelEditBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+              Abbrechen
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+              Speichern
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Brochure Offer Modal -->
+  <div id="offerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">Eigenes Prospekt-Angebot anlegen</h3>
+        <button id="closeOfferModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="newOfferForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Produktname</label>
+          <input id="offerTitleInput" type="text" required placeholder="z.B. Kerrygold Butter 250g" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Angebotspreis</label>
+            <input id="offerPriceInput" type="text" required placeholder="z.B. 1,79 €" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Alter Preis (optional)</label>
+            <input id="offerOldPriceInput" type="text" placeholder="z.B. 3,49 €" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Laden</label>
+            <select id="offerStoreInput" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+              <option value="edeka">Edeka</option>
+              <option value="rewe">Rewe</option>
+              <option value="lidl">Lidl</option>
+              <option value="dm">dm</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Notiz (optional)</label>
+            <input id="offerNoteInput" type="text" placeholder="z.B. Mit App" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Gültigkeit (optional)</label>
+          <input id="offerValidityInput" type="text" placeholder="z.B. Mo., 28.12. – Sa., 02.01." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Varianten / Sorten (optional, durch Komma trennen)</label>
+          <input id="offerVariantsInput" type="text" placeholder="z.B. Erdbeere, Vanille, Natur" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="cancelOfferBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+            Abbrechen
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition">
+            Angebot speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-lg animate-toast flex items-center gap-2">
+      <span id="toastMsg">Gespeichert</span>
+    </div>
+  </div>
+
+  <!-- App Logic -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    // Store definitions with authentic accent colors and Münster addresses
+    const STORES = {
+      edeka: {
+        id: 'edeka',
+        name: 'Edeka',
+        fullName: 'Edeka Hafenmarkt',
+        address: 'Hansaring 52, 48155 Münster',
+        validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
+        emoji: '🟡',
+        badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300',
+        activeTabClass: 'bg-yellow-400 text-blue-950 border-yellow-500 shadow-sm',
+        headerBorder: 'border-l-4 border-l-yellow-400',
+        dotClass: 'bg-yellow-400',
+        offerBadge: 'bg-blue-700 text-yellow-300'
+      },
+      rewe: {
+        id: 'rewe',
+        name: 'Rewe',
+        fullName: 'Rewe Hansaring',
+        address: 'Hansaring 59–65, 48155 Münster',
+        validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
+        emoji: '🔴',
+        badgeClass: 'bg-red-50 text-red-700 border-red-200',
+        activeTabClass: 'bg-red-600 text-white border-red-600 shadow-sm',
+        headerBorder: 'border-l-4 border-l-red-600',
+        dotClass: 'bg-red-600',
+        offerBadge: 'bg-red-600 text-white'
+      },
+      lidl: {
+        id: 'lidl',
+        name: 'Lidl',
+        fullName: 'Lidl Friedrich-Ebert-Straße',
+        address: 'Friedrich-Ebert-Straße 17, 48153 Münster',
+        validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
+        emoji: '🔵',
+        badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+        activeTabClass: 'bg-blue-700 text-yellow-300 border-blue-800 shadow-sm',
+        headerBorder: 'border-l-4 border-l-blue-700',
+        dotClass: 'bg-blue-700',
+        offerBadge: 'bg-yellow-400 text-blue-900'
+      },
+      dm: {
+        id: 'dm',
+        name: 'dm',
+        fullName: 'dm am Hansaring',
+        address: 'Hansaring 52, 48155 Münster',
+        validity: 'Gültig: Mo., 28.12. – Sa., 09.01.',
+        emoji: '🟣',
+        badgeClass: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
+        activeTabClass: 'bg-gradient-to-r from-teal-500 to-fuchsia-600 text-white border-transparent shadow-sm',
+        headerBorder: 'border-l-4 border-l-teal-500',
+        dotClass: 'bg-fuchsia-500',
+        offerBadge: 'bg-teal-600 text-white'
+      },
+      generell: {
+        id: 'generell',
+        name: 'Generell',
+        fullName: 'Generell',
+        address: '',
+        validity: '',
+        emoji: '🛒',
+        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+        activeTabClass: 'bg-slate-800 text-white border-slate-800 shadow-sm',
+        headerBorder: 'border-l-4 border-l-slate-400',
+        dotClass: 'bg-slate-500',
+        offerBadge: 'bg-emerald-600 text-white'
+      }
+    };
+
+    const STORE_ORDER = ['edeka', 'rewe', 'lidl', 'dm', 'generell'];
+
+    // Default realistic weekly brochure offers for the 4 Münster stores
+    const DEFAULT_OFFERS = [
+      // Edeka Hafenmarkt
+      { id: 'def-e1', store: 'edeka', category: 'Kühlregal', title: 'Kerrygold Original Irische Butter', price: '1,79 €', oldPrice: '3,49 €', discount: '-48%', emoji: '🧈', note: '250g Packung', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Ungesalzen', 'Gesalzen'] },
+      { id: 'def-e2', store: 'edeka', category: 'Kaffee', title: 'Lavazza Caffè Crema / Espresso', price: '11,99 €', oldPrice: '17,99 €', discount: '-33%', emoji: '☕', note: '1kg ganze Bohne', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Caffè Crema Classico', 'Crema e Aroma', 'Espresso Italiano'] },
+      { id: 'def-e3', store: 'edeka', category: 'Molkerei', title: 'Ehrmann Almighurt Fruchtjoghurt', price: '0,39 €', oldPrice: '0,79 €', discount: '-50%', emoji: '🥣', note: '150g Becher', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Erdbeere', 'Kirsche', 'Pfirsich-Maracuja', 'Vanille', 'Natur'] },
+      { id: 'def-e4', store: 'edeka', category: 'Vorrat', title: 'Barilla Pasta', price: '0,99 €', oldPrice: '1,99 €', discount: '-50%', emoji: '🍝', note: '500g Packung', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Spaghetti No.5', 'Penne Rigate', 'Fusilli', 'Farfalle'] },
+
+      // Rewe Hansaring
+      { id: 'def-r1', store: 'rewe', category: 'Pflanzlich', title: 'Oatly Haferdrink', price: '1,49 €', oldPrice: '2,29 €', discount: '-35%', emoji: '🥛', note: '1 Liter Packung', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Barista Edition', 'Voll', 'Halbfett', 'Schoko'] },
+      { id: 'def-r2', store: 'rewe', category: 'Käse', title: 'Gouda mittelalt am Stück', price: '1,99 €', oldPrice: '2,99 €', discount: '-33%', emoji: '🧀', note: '250g Stück', validity: 'Mo., 28.12. – Sa., 02.01.' },
+      { id: 'def-r3', store: 'rewe', category: 'Obst & Gemüse', title: 'Rispen-Tomaten', price: '1,69 €', oldPrice: '2,79 €', discount: '-39%', emoji: '🍅', note: '1kg Schale', validity: 'Mo., 28.12. – Sa., 02.01.' },
+      { id: 'def-r4', store: 'rewe', category: 'Getränke', title: 'fritz-kola / fritz-limo', price: '1,19 €', oldPrice: '1,59 €', discount: '-25%', emoji: '🥤', note: '0,33l zzgl. Pfand', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['fritz-kola Original', 'fritz-kola Superzero', 'Zitrone', 'Orange', 'Rhabarber'] },
+
+      // Lidl Friedrich-Ebert-Straße
+      { id: 'def-l1', store: 'lidl', category: 'Obst & Gemüse', title: 'Frische Heidelbeeren', price: '1,89 €', oldPrice: '3,29 €', discount: '-42%', emoji: '🫐', note: '300g Schale', validity: 'Mo., 28.12. – Sa., 02.01.' },
+      { id: 'def-l2', store: 'lidl', category: 'Haushalt', title: 'Persil Waschmittel', price: '12,49 €', oldPrice: '18,99 €', discount: '-34%', emoji: '🧺', note: '50 Waschladungen', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Universal Pulver', 'Color Gel', 'Sensitive Megaperls', 'Discs Color'] },
+      { id: 'def-l3', store: 'lidl', category: 'Backwaren', title: 'Steinofen-Baguette', price: '0,69 €', oldPrice: '0,99 €', discount: '-30%', emoji: '🥖', note: '250g frisch gebacken', validity: 'Mo., 28.12. – Sa., 02.01.', variants: ['Classic', 'Mehrkorn', 'Kräuterbutter'] },
+      { id: 'def-l4', store: 'lidl', category: 'Kühlregal', title: 'Griechischer Joghurt 10%', price: '1,99 €', oldPrice: '2,69 €', discount: '-26%', emoji: '🥄', note: '1kg Eimer (Lidl Plus)', validity: 'Mo., 28.12. – Sa., 02.01.' },
+
+      // dm am Hansaring
+      { id: 'def-d1', store: 'dm', category: 'Pflege', title: 'Balea Duschgel', price: '0,65 €', oldPrice: '0,95 €', discount: '-31%', emoji: '🧴', note: '300ml Flasche', validity: 'Mo., 28.12. – Sa., 09.01.', variants: ['Sensitiv', 'Kokos & Nektarine', 'Buttermilk & Lemon', 'Fresh Lime'] },
+      { id: 'def-d2', store: 'dm', category: 'Bio-Food', title: 'dmBio Cashewkerne', price: '2,45 €', oldPrice: '3,15 €', discount: '-22%', emoji: '🥜', note: '200g Beutel', validity: 'Mo., 28.12. – Sa., 09.01.', variants: ['Naturbelassen', 'Geröstet & gesalzen'] },
+      { id: 'def-d3', store: 'dm', category: 'Hygiene', title: 'Sanft&Sicher Toilettenpapier', price: '3,95 €', oldPrice: '4,75 €', discount: '-16%', emoji: '🧻', note: '10 Rollen, 3-lagig', validity: 'Mo., 28.12. – Sa., 09.01.' },
+      { id: 'def-d4', store: 'dm', category: 'Zahnpflege', title: 'Dontodent Zahnpasta', price: '0,85 €', oldPrice: '1,15 €', discount: '-26%', emoji: '🪥', note: '125ml Tube', validity: 'Mo., 28.12. – Sa., 09.01.', variants: ['Brillant Weiss', 'Kräuter', 'Sensitiv', 'Black Shine'] }
+    ];
+
+    // App State
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'gemeinsam-einkaufen-app';
+    let listId = null; // Private secret list ID from URL (?list=...)
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+
+    let items = [];
+    let customOffers = [];
+    let regularStats = []; // Learned/pinned regular items
+    let activeStoreTab = 'alle'; // 'alle' | 'edeka' | 'rewe' | 'lidl' | 'dm' | 'generell'
+    let addSelectedStore = ''; // '' means 'generell'
+    let activeOfferFilter = 'alle';
+    let currentView = 'list'; // 'list' | 'offers' | 'regular'
+    let completedExpanded = false;
+
+    // Pending offer for variant modal
+    let activeVariantOffer = null;
+    let selectedVariants = new Set();
+
+    // 5-second undo timers map: itemId -> { remaining: 5, intervalId, timeoutId }
+    const pendingComplete = new Map();
+
+    // Determine or create a secret private list ID in URL
+    function initSecretListId() {
+      const params = new URLSearchParams(window.location.search);
+      let id = params.get('list');
+      if (!id || id.trim().length < 6) {
+        try {
+          id = localStorage.getItem('gemeinsam_einkaufen_list_id');
+        } catch {
+          // Ignore storage access errors
+        }
+      }
+      if (!id || id.trim().length < 6) {
+        const randomPart = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
+        id = 'hs-' + randomPart;
+      }
+      id = id.trim();
+
+      try {
+        localStorage.setItem('gemeinsam_einkaufen_list_id', id);
+      } catch {
+        // Ignore storage access errors
+      }
+
+      // Only update the browser URL when not running inside a blob: preview
+      if (window.location.protocol !== 'blob:') {
+        try {
+          const newUrl = new URL(window.location.href);
+          newUrl.searchParams.set('list', id);
+          window.history.replaceState({}, '', newUrl.toString());
+        } catch (err) {
+          console.warn('URL konnte nicht aktualisiert werden:', err);
+        }
+      }
+
+      listId = id;
+      const shareInput = document.getElementById('shareLinkInput');
+      const codeBadge = document.getElementById('shareCodeBadge');
+      if (shareInput) shareInput.value = window.location.href;
+      if (codeBadge) codeBadge.textContent = listId;
+    }
+
+    // Initialize Firebase Auth & Firestore
+    async function initFirebase() {
+      initSecretListId();
+      const syncDot = document.getElementById('syncDot');
+      const syncLabel = document.getElementById('syncLabel');
+
+      // HIER DEINE EIGENEN FIREBASE-DATEN EINTRAGEN (aus Firebase Console -> Projekteinstellungen)
+      const MY_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBrGb4CywHR1F9sjA94yrHnKVVYI6rHEvo",
+  authDomain: "einkaufsliste-wir.firebaseapp.com",
+  projectId: "einkaufsliste-wir",
+  storageBucket: "einkaufsliste-wir.firebasestorage.app",
+  messagingSenderId: "755244942088",
+  appId: "1:755244942088:web:beaf0e1de6deac8a1da2bd"
+      };
+
+      try {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (MY_FIREBASE_CONFIG.apiKey && MY_FIREBASE_CONFIG.projectId) {
+          firebaseConfig = MY_FIREBASE_CONFIG;
+        } else {
+          throw new Error('Keine Firebase-Konfiguration hinterlegt');
+        }
+
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) throw new Error('Keine Anmeldung möglich');
+
+        if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        if (syncLabel) syncLabel.textContent = 'Live mit Partner synchronisiert';
+
+        subscribeToData();
+      } catch (err) {
+        console.error('Firebase Init Fehler:', err);
+        if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        if (syncLabel) syncLabel.textContent = 'Offline-Modus (nur lokal)';
+        // Load demo data so app remains immediately usable even if env lacks config
+        items = [
+          { id: 'demo-1', name: 'Vollkornbrot', qty: '1x', price: '', store: 'edeka', completed: false, isOffer: false, createdAt: Date.now() - 1000 },
+          { id: 'demo-2', name: 'Bananen', qty: '1 Bund', price: 'ca. 1,50 €', store: 'lidl', completed: false, isOffer: false, createdAt: Date.now() - 2000 },
+          { id: 'demo-3', name: 'Klopapier 3-lagig', qty: '1 Packung', price: '', store: 'dm', completed: false, isOffer: false, createdAt: Date.now() - 3000 },
+          { id: 'demo-4', name: 'Spülmittel', qty: '1x', price: '', store: 'generell', completed: false, isOffer: false, createdAt: Date.now() - 4000 }
+        ];
+        renderAll();
+      }
+    }
+
+    // Lädt automatisch die wöchentlich generierte offers.json (z.B. per GitHub Actions)
+    let autoOffers = [];
+    async function loadAutoOffers() {
+      try {
+        const res = await fetch(`./offers.json?t=${Date.now()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.offers) && data.offers.length > 0) {
+          autoOffers = data.offers;
+          renderOffers();
+        }
+      } catch {
+        // Fallback auf DEFAULT_OFFERS, wenn keine offers.json vorhanden ist
+      }
+    }
+
+    function getItemsCollection() {
+      return collection(db, 'artifacts', appId, 'public', 'data', `list_${listId}_items`);
+    }
+
+    function getOffersCollection() {
+      return collection(db, 'artifacts', appId, 'public', 'data', `list_${listId}_offers`);
+    }
+
+    function getRegularCollection() {
+      return collection(db, 'artifacts', appId, 'public', 'data', `list_${listId}_regular`);
+    }
+
+    function subscribeToData() {
+      if (!currentUser || !db) return;
+
+      // Subscribe to Shopping Items
+      onSnapshot(
+        getItemsCollection(),
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          // Sort newest first in JS memory (no complex Firestore queries)
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          items = list;
+          renderAll();
+        },
+        (error) => {
+          console.error('Fehler beim Laden der Einkaufsliste:', error);
+          showToast('Synchronisationsfehler bei der Liste.');
+        }
+      );
+
+      // Subscribe to Custom Brochure Offers
+      onSnapshot(
+        getOffersCollection(),
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          customOffers = list;
+          renderOffers();
+        },
+        (error) => {
+          console.error('Fehler beim Laden der Angebote:', error);
+        }
+      );
+
+      // Subscribe to Regular/Frequent Items
+      onSnapshot(
+        getRegularCollection(),
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          regularStats = list;
+          renderRegularItems();
+        },
+        (error) => {
+          console.error('Fehler beim Laden der regelmäßigen Artikel:', error);
+        }
+      );
+    }
+
+    // Track frequent / regular item usage
+    async function recordRegularItem(name, store) {
+      const cleanName = name.trim();
+      if (!cleanName) return;
+      const key = cleanName.toLowerCase();
+      const normalizedStore = STORES[store] ? store : 'generell';
+      const existing = regularStats.find((r) => (r.key || r.name.toLowerCase()) === key);
+
+      if (db && currentUser) {
+        try {
+          if (existing) {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `list_${listId}_regular`, existing.id), {
+              count: (existing.count || 1) + 1,
+              lastStore: normalizedStore,
+              lastUsed: Date.now()
+            });
+          } else {
+            await addDoc(getRegularCollection(), {
+              key,
+              name: cleanName,
+              lastStore: normalizedStore,
+              count: 1,
+              pinned: false,
+              lastUsed: Date.now()
+            });
+          }
+        } catch (err) {
+          console.error('Regular Item Tracking Fehler:', err);
+        }
+      } else {
+        if (existing) {
+          existing.count = (existing.count || 1) + 1;
+          existing.lastStore = normalizedStore;
+          existing.lastUsed = Date.now();
+        } else {
+          regularStats.push({
+            id: 'reg-' + Date.now(),
+            key,
+            name: cleanName,
+            lastStore: normalizedStore,
+            count: 1,
+            pinned: false,
+            lastUsed: Date.now()
+          });
+        }
+        renderRegularItems();
+      }
+    }
+
+    async function toggleRegularPin(regItem) {
+      const nextPinned = !regItem.pinned;
+      if (db && currentUser) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `list_${listId}_regular`, regItem.id), {
+          pinned: nextPinned
+        });
+      } else {
+        regItem.pinned = nextPinned;
+        renderRegularItems();
+      }
+      showToast(nextPinned ? `"${regItem.name}" angepinnt` : `"${regItem.name}" gelöst`);
+    }
+
+    // CRUD Operations
+    async function addItem({ name, qty = '', price = '', store = '', isOffer = false }) {
+      const normalizedStore = STORES[store] ? store : 'generell';
+      const newItem = {
+        name: name.trim(),
+        qty: qty.trim(),
+        price: price.trim(),
+        store: normalizedStore,
+        isOffer: Boolean(isOffer),
+        completed: false,
+        createdAt: Date.now()
+      };
+
+      if (db && currentUser) {
+        try {
+          await addDoc(getItemsCollection(), newItem);
+        } catch (err) {
+          console.error(err);
+          showToast('Fehler beim Speichern');
+        }
+      } else {
+        items.unshift({ id: 'local-' + Date.now(), ...newItem });
+        renderAll();
+      }
+      recordRegularItem(newItem.name, normalizedStore);
+      showToast(`"${newItem.name}" zu ${STORES[normalizedStore].name} hinzugefügt`);
+    }
+
+    async function updateItem(id, patch) {
+      if (db && currentUser) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `list_${listId}_items`, id), patch);
+        } catch (err) {
+          console.error(err);
+          showToast('Fehler beim Aktualisieren');
+        }
+      } else {
+        const idx = items.findIndex((i) => i.id === id);
+        if (idx !== -1) {
+          items[idx] = { ...items[idx], ...patch };
+          renderAll();
+        }
+      }
+    }
+
+    async function deleteItem(id) {
+      cancelPendingComplete(id, false);
+      if (db && currentUser) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `list_${listId}_items`, id));
+        } catch (err) {
+          console.error(err);
+          showToast('Fehler beim Löschen');
+        }
+      } else {
+        items = items.filter((i) => i.id !== id);
+        renderAll();
+      }
+    }
+
+    // 5-Second Countdown Undo Logic
+    function toggleItemCheck(item) {
+      if (item.completed) {
+        // Restore immediately if already in completed section
+        updateItem(item.id, { completed: false, completedAt: null });
+        showToast(`"${item.name}" wiederhergestellt`);
+        return;
+      }
+
+      if (pendingComplete.has(item.id)) {
+        // Clicking again cancels the countdown (Undo)
+        cancelPendingComplete(item.id, true);
+        showToast('Abhaken rückgängig gemacht');
+        return;
+      }
+
+      // Start 5-second countdown
+      const entry = { remaining: 5, intervalId: null, timeoutId: null };
+
+      entry.intervalId = setInterval(() => {
+        const current = pendingComplete.get(item.id);
+        if (!current) return;
+        current.remaining -= 1;
+        const label = document.getElementById(`countdown-label-${item.id}`);
+        if (label) label.textContent = `${Math.max(1, current.remaining)}s`;
+      }, 1000);
+
+      entry.timeoutId = setTimeout(async () => {
+        cancelPendingComplete(item.id, false);
+        await updateItem(item.id, { completed: true, completedAt: Date.now() });
+      }, 5000);
+
+      pendingComplete.set(item.id, entry);
+      renderShoppingList();
+    }
+
+    function cancelPendingComplete(id, rerender = true) {
+      const entry = pendingComplete.get(id);
+      if (!entry) return;
+      clearInterval(entry.intervalId);
+      clearTimeout(entry.timeoutId);
+      pendingComplete.delete(id);
+      if (rerender) renderShoppingList();
+    }
+
+    // Helper: Escape HTML
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Toast Notification
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    // Render Functions
+    function renderAll() {
+      renderStoreTabs();
+      renderAddStoreChips();
+      renderShoppingList();
+      renderOffers();
+      renderRegularItems();
+    }
+
+    function renderStoreTabs() {
+      const container = document.getElementById('storeTabs');
+      const openItems = items.filter((i) => !i.completed);
+
+      const counts = { alle: openItems.length };
+      STORE_ORDER.forEach((s) => (counts[s] = 0));
+      openItems.forEach((i) => {
+        const s = STORES[i.store] ? i.store : 'generell';
+        counts[s] += 1;
+      });
+
+      const tabs = [
+        { id: 'alle', label: 'Alle', count: counts.alle, activeClass: 'bg-slate-900 text-white border-slate-900 shadow-sm' },
+        ...STORE_ORDER.map((id) => ({
+          id,
+          label: STORES[id].name,
+          count: counts[id],
+          activeClass: STORES[id].activeTabClass
+        }))
+      ];
+
+      container.innerHTML = tabs
+        .map((tab) => {
+          const isActive = activeStoreTab === tab.id;
+          return `
+            <button
+              data-tab="${tab.id}"
+              class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-all flex items-center gap-1.5 shrink-0 ${
+                isActive ? tab.activeClass : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }"
+            >
+              <span>${tab.label}</span>
+              <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
+                isActive ? 'bg-white/25 text-current' : 'bg-slate-100 text-slate-600'
+              }">${tab.count}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('button[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeStoreTab = btn.dataset.tab;
+          renderStoreTabs();
+          renderShoppingList();
+        });
+      });
+    }
+
+    function renderAddStoreChips() {
+      const container = document.getElementById('addStoreChips');
+      const chips = ['edeka', 'rewe', 'lidl', 'dm'];
+
+      container.innerHTML =
+        chips
+          .map((id) => {
+            const s = STORES[id];
+            const isSelected = addSelectedStore === id;
+            return `
+              <button
+                type="button"
+                data-store-chip="${id}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                  isSelected
+                    ? s.activeTabClass
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }"
+              >
+                ${s.name}
+              </button>
+            `;
+          })
+          .join('') +
+        `<span class="text-[11px] text-slate-400 ml-1">${
+          addSelectedStore ? `→ ${STORES[addSelectedStore].name}` : 'Ohne Wahl → Generell'
+        }</span>`;
+
+      container.querySelectorAll('button[data-store-chip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.storeChip;
+          addSelectedStore = addSelectedStore === id ? '' : id;
+          renderAddStoreChips();
+        });
+      });
+    }
+
+    function renderItemCard(item) {
+      const store = STORES[item.store] || STORES.generell;
+      const pending = pendingComplete.get(item.id);
+      const isPending = Boolean(pending);
+
+      return `
+        <div
+          class="relative overflow-hidden transition-all duration-200 ${
+            isPending ? 'bg-amber-50/70' : 'bg-white hover:bg-slate-50/60'
+          }"
+        >
+          ${
+            isPending
+              ? `<div class="absolute bottom-0 left-0 h-1 bg-amber-500 animate-countdown"></div>`
+              : ''
+          }
+          <div class="px-3.5 py-3 flex items-center gap-3">
+            <!-- Checkbox -->
+            <button
+              type="button"
+              data-check-id="${item.id}"
+              aria-label="${item.completed ? 'Wiederherstellen' : 'Abhaken'}"
+              class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                isPending
+                  ? 'border-amber-500 bg-amber-500 text-white scale-105'
+                  : item.completed
+                  ? 'border-emerald-500 bg-emerald-500 text-white'
+                  : 'border-slate-300 hover:border-emerald-500'
+              }"
+            >
+              ${
+                isPending || item.completed
+                  ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                  : ''
+              }
+            </button>
+
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="text-sm sm:text-[15px] font-semibold break-words ${
+                  isPending ? 'line-through text-slate-400' : item.completed ? 'line-through text-slate-400' : 'text-slate-900'
+                }">
+                  ${esc(item.name)}
+                </span>
+                ${
+                  item.qty
+                    ? `<span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700">${esc(item.qty)}</span>`
+                    : ''
+                }
+                ${
+                  item.isOffer
+                    ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-orange-100 text-orange-700">🏷️ Angebot</span>`
+                    : ''
+                }
+              </div>
+
+              ${
+                item.price || (activeStoreTab === 'alle' && item.completed)
+                  ? `<div class="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
+                      ${item.price ? `<span class="font-medium text-emerald-700">${esc(item.price)}</span>` : ''}
+                      ${item.completed ? `<span class="px-1.5 py-0.2 rounded border text-[10px] font-semibold ${store.badgeClass}">${store.name}</span>` : ''}
+                    </div>`
+                  : ''
+              }
+            </div>
+
+            <!-- Right Actions: Undo countdown OR Edit button -->
+            ${
+              isPending
+                ? `
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span id="countdown-label-${item.id}" class="text-xs font-extrabold text-amber-700 tabular-nums w-5 text-right">${pending.remaining}s</span>
+                    <button
+                      type="button"
+                      data-undo-id="${item.id}"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition active:scale-95"
+                    >
+                      Rückgängig
+                    </button>
+                  </div>
+                `
+                : `
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${
+                      item.completed
+                        ? `<button type="button" data-delete-id="${item.id}" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Löschen">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                          </button>`
+                        : `<button type="button" data-edit-id="${item.id}" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" title="Bearbeiten">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                          </button>`
+                    }
+                  </div>
+                `
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderShoppingList() {
+      const container = document.getElementById('shoppingListContainer');
+      const completedSection = document.getElementById('completedSection');
+      const completedContainer = document.getElementById('completedListContainer');
+      const completedBadge = document.getElementById('completedCountBadge');
+
+      const openItems = items.filter((i) => !i.completed);
+      const completedItems = items
+        .filter((i) => i.completed)
+        .filter((i) => activeStoreTab === 'alle' || (i.store || 'generell') === activeStoreTab);
+
+      // Render Open Items
+      const storesToShow = activeStoreTab === 'alle' ? STORE_ORDER : [activeStoreTab];
+      let html = '';
+
+      storesToShow.forEach((storeId) => {
+        const store = STORES[storeId];
+        const storeItems = openItems.filter((i) => (STORES[i.store] ? i.store : 'generell') === storeId);
+
+        if (activeStoreTab === 'alle' && storeItems.length === 0) return;
+
+        html += `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between ${store.headerBorder}">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${store.dotClass}"></span>
+                <h2 class="text-sm font-extrabold text-slate-800">${store.name}</h2>
+                <span class="text-xs font-semibold text-slate-400">(${storeItems.length})</span>
+              </div>
+              ${
+                activeStoreTab !== 'alle' && storeItems.length > 0
+                  ? `<span class="text-[11px] text-slate-400 font-medium">Tippen zum Abhaken (5s Undo)</span>`
+                  : ''
+              }
+            </div>
+            ${
+              storeItems.length > 0
+                ? `<div class="divide-y divide-slate-100">${storeItems.map(renderItemCard).join('')}</div>`
+                : `<div class="p-8 text-center">
+                    <div class="text-3xl mb-2">✨</div>
+                    <p class="text-sm font-semibold text-slate-600">Keine offenen Einträge für ${store.name}</p>
+                    <p class="text-xs text-slate-400 mt-1">Füge oben etwas hinzu oder schau in den Prospekten vorbei.</p>
+                  </div>`
+            }
+          </div>
+        `;
+      });
+
+      if (!html && activeStoreTab === 'alle') {
+        html = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-10 text-center">
+            <div class="text-4xl mb-3">🛍️</div>
+            <h3 class="text-base font-bold text-slate-800">Eure Einkaufsliste ist leer!</h3>
+            <p class="text-sm text-slate-500 mt-1">Fügt oben schnell Artikel hinzu oder wählt aktuelle Angebote aus den Prospekten.</p>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+
+      // Render Completed Section
+      completedBadge.textContent = completedItems.length;
+      if (completedItems.length > 0) {
+        completedSection.classList.remove('hidden');
+        completedContainer.innerHTML = completedItems.map(renderItemCard).join('');
+      } else {
+        completedSection.classList.add('hidden');
+      }
+
+      // Bind Item Events
+      document.querySelectorAll('[data-check-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = items.find((i) => i.id === btn.dataset.checkId);
+          if (item) toggleItemCheck(item);
+        });
+      });
+
+      document.querySelectorAll('[data-undo-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cancelPendingComplete(btn.dataset.undoId, true);
+          showToast('Abhaken rückgängig gemacht');
+        });
+      });
+
+      document.querySelectorAll('[data-edit-id]').forEach((btn) => {
+        btn.addEventListener('click', () => openEditModal(btn.dataset.editId));
+      });
+
+      document.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          deleteItem(btn.dataset.deleteId);
+          showToast('Eintrag gelöscht');
+        });
+      });
+    }
+
+    function renderOffers() {
+      const storeInfoBar = document.getElementById('offerStoreInfoBar');
+      const chipContainer = document.getElementById('offerFilterChips');
+      const grid = document.getElementById('offersGrid');
+      const baseOffers = autoOffers.length > 0 ? autoOffers : DEFAULT_OFFERS;
+      const allOffers = [...customOffers, ...baseOffers];
+      // Store Info Cards (Münster addresses & validity)
+      const infoStores = activeOfferFilter === 'alle' ? ['edeka', 'rewe', 'lidl', 'dm'] : [activeOfferFilter];
+      storeInfoBar.innerHTML = infoStores
+        .map((id) => {
+          const s = STORES[id];
+          return `
+            <div class="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-start justify-between gap-2 ${s.headerBorder}">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${s.fullName}</div>
+                <div class="text-[11px] text-slate-500 truncate">${s.address}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0 whitespace-nowrap">${s.validity}</span>
+            </div>
+          `;
+        })
+        .join('');
+
+      const filters = [
+        { id: 'alle', label: 'Alle Läden' },
+        { id: 'edeka', label: 'Edeka' },
+        { id: 'rewe', label: 'Rewe' },
+        { id: 'lidl', label: 'Lidl' },
+        { id: 'dm', label: 'dm' }
+      ];
+
+      chipContainer.innerHTML = filters
+        .map((f) => {
+          const active = activeOfferFilter === f.id;
+          const activeStyle = f.id === 'alle' ? 'bg-slate-900 text-white border-slate-900' : STORES[f.id].activeTabClass;
+          return `
+            <button
+              data-offer-filter="${f.id}"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition shrink-0 ${
+                active ? activeStyle : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }"
+            >
+              ${f.label}
+            </button>
+          `;
+        })
+        .join('');
+
+      chipContainer.querySelectorAll('[data-offer-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeOfferFilter = btn.dataset.offerFilter;
+          renderOffers();
+        });
+      });
+
+      const filtered = allOffers.filter(
+        (o) => activeOfferFilter === 'alle' || o.store === activeOfferFilter
+      );
+
+      grid.innerHTML = filtered
+        .map((offer) => {
+          const store = STORES[offer.store] || STORES.generell;
+          const isCustom = !String(offer.id).startsWith('def-');
+          const hasVariants = Array.isArray(offer.variants) && offer.variants.length > 0;
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col justify-between gap-3 hover:shadow-md transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${store.offerBadge}">${store.name}</span>
+                  ${
+                    offer.category
+                      ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600">${esc(offer.category)}</span>`
+                      : ''
+                  }
+                  ${
+                    offer.discount
+                      ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700">${esc(offer.discount)}</span>`
+                      : ''
+                  }
+                </div>
+                <span class="text-xl leading-none shrink-0">${offer.emoji || '🏷️'}</span>
+              </div>
+
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${esc(offer.title)}</h3>
+                ${offer.note ? `<p class="text-xs text-slate-500 mt-0.5">${esc(offer.note)}</p>` : ''}
+                ${
+                  hasVariants
+                    ? `<p class="text-[11px] text-emerald-700 font-medium mt-1">✨ ${offer.variants.length} Varianten wählbar</p>`
+                    : ''
+                }
+                ${
+                  offer.validity
+                    ? `<p class="text-[10px] text-slate-400 mt-1">Gültig: ${esc(offer.validity)}</p>`
+                    : ''
+                }
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <div class="flex items-baseline gap-1.5">
+                  <span class="text-base font-extrabold text-emerald-700">${esc(offer.price)}</span>
+                  ${
+                    offer.oldPrice
+                      ? `<span class="text-xs text-slate-400 line-through">${esc(offer.oldPrice)}</span>`
+                      : ''
+                  }
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${
+                    isCustom
+                      ? `<button data-del-offer="${offer.id}" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Angebot löschen">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>`
+                      : ''
+                  }
+                  <button
+                    data-add-offer="${offer.id}"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-sm transition"
+                  >
+                    ${hasVariants ? 'Variante wählen' : '+ Auf die Liste'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('[data-add-offer]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const offer = allOffers.find((o) => o.id === btn.dataset.addOffer);
+          if (!offer) return;
+
+          if (Array.isArray(offer.variants) && offer.variants.length > 0) {
+            openVariantModal(offer);
+            return;
+          }
+
+          const priceNote = offer.oldPrice
+            ? `${offer.price} (statt ${offer.oldPrice})`
+            : offer.price;
+          addItem({
+            name: offer.title,
+            qty: offer.note || '',
+            price: priceNote,
+            store: offer.store,
+            isOffer: true
+          });
+        });
+      });
+
+      grid.querySelectorAll('[data-del-offer]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.delOffer;
+          if (db && currentUser) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `list_${listId}_offers`, id));
+          } else {
+            customOffers = customOffers.filter((o) => o.id !== id);
+            renderOffers();
+          }
+          showToast('Angebot entfernt');
+        });
+      });
+    }
+
+    function renderRegularItems() {
+      const container = document.getElementById('regularItemsContainer');
+      const countPill = document.getElementById('regularCountPill');
+      if (!container || !countPill) return;
+
+      const sorted = [...regularStats].sort((a, b) => {
+        if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+        if ((b.count || 0) !== (a.count || 0)) return (b.count || 0) - (a.count || 0);
+        return (b.lastUsed || 0) - (a.lastUsed || 0);
+      });
+
+      countPill.textContent = `${sorted.length} ${sorted.length === 1 ? 'Artikel' : 'Artikel'}`;
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center">
+            <div class="text-3xl mb-2">⭐</div>
+            <p class="text-sm font-bold text-slate-700">Noch keine regelmäßigen Artikel</p>
+            <p class="text-xs text-slate-400 mt-1">Sobald ihr Einträge auf eure Einkaufsliste setzt, erscheinen sie hier automatisch zum Schnell-Hinzufügen.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sorted
+        .map((r) => {
+          const store = STORES[r.lastStore] || STORES.generell;
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  data-pin-reg="${r.id}"
+                  class="text-xl leading-none transition hover:scale-110 ${r.pinned ? 'text-amber-400' : 'text-slate-300 hover:text-amber-300'}"
+                  title="${r.pinned ? 'Pin lösen' : 'Als Favorit anpinnen'}"
+                >
+                  ${r.pinned ? '★' : '☆'}
+                </button>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900 truncate">${esc(r.name)}</div>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="px-1.5 py-0.2 rounded border text-[10px] font-semibold ${store.badgeClass}">${store.name}</span>
+                    <span class="text-[11px] text-slate-400">${r.count || 1}× hinzugefügt</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-quick-add-reg="${r.id}"
+                class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-lg shadow-sm flex items-center justify-center shrink-0 transition"
+                title="Auf die Liste setzen"
+              >
+                +
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('[data-pin-reg]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const reg = regularStats.find((r) => r.id === btn.dataset.pinReg);
+          if (reg) toggleRegularPin(reg);
+        });
+      });
+
+      container.querySelectorAll('[data-quick-add-reg]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const reg = regularStats.find((r) => r.id === btn.dataset.quickAddReg);
+          if (reg) {
+            addItem({ name: reg.name, store: reg.lastStore || 'generell' });
+          }
+        });
+      });
+    }
+
+    // Variant Selection Modal Logic
+    function openVariantModal(offer) {
+      activeVariantOffer = offer;
+      selectedVariants = new Set([offer.variants[0]]);
+      document.getElementById('variantModalTitle').textContent = offer.title;
+      document.getElementById('variantModalSubtitle').textContent = `${STORES[offer.store]?.name || ''} • ${offer.price}`;
+      document.getElementById('variantQtyInput').value = '1x';
+      renderVariantChips();
+      const modal = document.getElementById('variantModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderVariantChips() {
+      const container = document.getElementById('variantChipsContainer');
+      if (!activeVariantOffer) return;
+      container.innerHTML = activeVariantOffer.variants
+        .map((v) => {
+          const isSelected = selectedVariants.has(v);
+          return `
+            <button
+              type="button"
+              data-variant-val="${esc(v)}"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                isSelected
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }"
+            >
+              ${isSelected ? '✓ ' : ''}${esc(v)}
+            </button>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('[data-variant-val]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.variantVal;
+          if (selectedVariants.has(val)) {
+            if (selectedVariants.size > 1) selectedVariants.delete(val);
+          } else {
+            selectedVariants.add(val);
+          }
+          renderVariantChips();
+        });
+      });
+    }
+
+    function closeVariantModal() {
+      const modal = document.getElementById('variantModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeVariantOffer = null;
+    }
+
+    // Modal Functions
+    function openEditModal(id) {
+      const item = items.find((i) => i.id === id);
+      if (!item) return;
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('editItemName').value = item.name || '';
+      document.getElementById('editItemQty').value = item.qty || '';
+      document.getElementById('editItemPrice').value = item.price || '';
+      document.getElementById('editItemStore').value = STORES[item.store] ? item.store : 'generell';
+      document.getElementById('editItemIsOffer').checked = Boolean(item.isOffer);
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openOfferModal() {
+      const modal = document.getElementById('offerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOfferModal() {
+      const modal = document.getElementById('offerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Navigation switching
+    function setView(view) {
+      currentView = view;
+      const listView = document.getElementById('listView');
+      const offersView = document.getElementById('offersView');
+      const regularView = document.getElementById('regularView');
+      const quickAddSection = document.getElementById('quickAddSection');
+      const storeTabsBar = document.getElementById('storeTabsBar');
+      const navListBtn = document.getElementById('navListBtn');
+      const navOffersBtn = document.getElementById('navOffersBtn');
+      const navRegularBtn = document.getElementById('navRegularBtn');
+
+      const activeBtnClass = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-1';
+      const inactiveBtnClass = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1';
+
+      listView.classList.toggle('hidden', view !== 'list');
+      quickAddSection.classList.toggle('hidden', view !== 'list');
+      storeTabsBar.classList.toggle('hidden', view !== 'list');
+      offersView.classList.toggle('hidden', view !== 'offers');
+      regularView.classList.toggle('hidden', view !== 'regular');
+
+      navListBtn.className = view === 'list' ? activeBtnClass : inactiveBtnClass;
+      navOffersBtn.className = view === 'offers' ? activeBtnClass : inactiveBtnClass;
+      navRegularBtn.className = view === 'regular' ? activeBtnClass : inactiveBtnClass;
+    }
+
+    // Event Listeners
+    document.getElementById('navListBtn').addEventListener('click', () => setView('list'));
+    document.getElementById('navOffersBtn').addEventListener('click', () => setView('offers'));
+    document.getElementById('navRegularBtn').addEventListener('click', () => setView('regular'));
+
+    // Share Modal Listeners
+    document.getElementById('openShareModalBtn').addEventListener('click', () => {
+      document.getElementById('shareLinkInput').value = window.location.href;
+      document.getElementById('shareCodeBadge').textContent = listId;
+      const modal = document.getElementById('shareModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+    document.getElementById('closeShareModalBtn').addEventListener('click', () => {
+      const modal = document.getElementById('shareModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    document.getElementById('shareModal').addEventListener('click', (e) => {
+      if (e.target.id === 'shareModal') {
+        e.target.classList.add('hidden');
+        e.target.classList.remove('flex');
+      }
+    });
+    document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
+      const input = document.getElementById('shareLinkInput');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Geheimer Einladungslink kopiert!');
+      } catch {
+        showToast('Bitte Link manuell markieren & kopieren');
+      }
+    });
+    document.getElementById('joinListForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('joinListInput').value.trim();
+      if (!raw) return;
+      let targetListId = raw;
+      try {
+        const parsed = new URL(raw);
+        const param = parsed.searchParams.get('list');
+        if (param) targetListId = param;
+      } catch {
+        // Not a URL, use raw string as code
+      }
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('list', targetListId);
+      window.location.href = nextUrl.toString();
+    });
+
+    // Variant Modal Listeners
+    document.getElementById('closeVariantModalBtn').addEventListener('click', closeVariantModal);
+    document.getElementById('cancelVariantBtn').addEventListener('click', closeVariantModal);
+    document.getElementById('variantModal').addEventListener('click', (e) => {
+      if (e.target.id === 'variantModal') closeVariantModal();
+    });
+    document.getElementById('confirmVariantBtn').addEventListener('click', async () => {
+      if (!activeVariantOffer) return;
+      const qty = document.getElementById('variantQtyInput').value.trim() || '1x';
+      const priceNote = activeVariantOffer.oldPrice
+        ? `${activeVariantOffer.price} (statt ${activeVariantOffer.oldPrice})`
+        : activeVariantOffer.price;
+
+      for (const variant of selectedVariants) {
+        await addItem({
+          name: `${activeVariantOffer.title} (${variant})`,
+          qty,
+          price: priceNote,
+          store: activeVariantOffer.store,
+          isOffer: true
+        });
+      }
+      closeVariantModal();
+    });
+
+    document.getElementById('quickAddForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('itemNameInput');
+      const qtyInput = document.getElementById('itemQtyInput');
+      const priceInput = document.getElementById('itemPriceInput');
+      if (!nameInput.value.trim()) return;
+
+      const storeToUse = addSelectedStore || (activeStoreTab !== 'alle' ? activeStoreTab : 'generell');
+      addItem({
+        name: nameInput.value,
+        qty: qtyInput.value,
+        price: priceInput.value,
+        store: storeToUse
+      });
+
+      nameInput.value = '';
+      qtyInput.value = '';
+      priceInput.value = '';
+      nameInput.focus();
+    });
+
+    document.getElementById('toggleCompletedBtn').addEventListener('click', () => {
+      completedExpanded = !completedExpanded;
+      document.getElementById('completedListWrapper').classList.toggle('hidden', !completedExpanded);
+      document.getElementById('completedChevron').classList.toggle('rotate-180', completedExpanded);
+    });
+
+    document.getElementById('clearCompletedBtn').addEventListener('click', async () => {
+      const toDelete = items
+        .filter((i) => i.completed)
+        .filter((i) => activeStoreTab === 'alle' || (i.store || 'generell') === activeStoreTab);
+      for (const item of toDelete) {
+        await deleteItem(item.id);
+      }
+      showToast('Erledigte Einträge aufgeräumt');
+    });
+
+    // Edit Modal Listeners
+    document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
+    document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+    document.getElementById('editModal').addEventListener('click', (e) => {
+      if (e.target.id === 'editModal') closeEditModal();
+    });
+
+    document.getElementById('editItemForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editItemId').value;
+      await updateItem(id, {
+        name: document.getElementById('editItemName').value.trim(),
+        qty: document.getElementById('editItemQty').value.trim(),
+        price: document.getElementById('editItemPrice').value.trim(),
+        store: document.getElementById('editItemStore').value,
+        isOffer: document.getElementById('editItemIsOffer').checked
+      });
+      closeEditModal();
+      showToast('Änderungen gespeichert');
+    });
+
+    document.getElementById('deleteFromModalBtn').addEventListener('click', async () => {
+      const id = document.getElementById('editItemId').value;
+      await deleteItem(id);
+      closeEditModal();
+      showToast('Eintrag gelöscht');
+    });
+
+    // Offer Modal Listeners
+    document.getElementById('openNewOfferModalBtn').addEventListener('click', openOfferModal);
+    document.getElementById('closeOfferModalBtn').addEventListener('click', closeOfferModal);
+    document.getElementById('cancelOfferBtn').addEventListener('click', closeOfferModal);
+    document.getElementById('offerModal').addEventListener('click', (e) => {
+      if (e.target.id === 'offerModal') closeOfferModal();
+    });
+
+    document.getElementById('newOfferForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const variantsRaw = document.getElementById('offerVariantsInput').value.trim();
+      const variants = variantsRaw
+        ? variantsRaw.split(',').map((v) => v.trim()).filter(Boolean)
+        : [];
+      const offer = {
+        title: document.getElementById('offerTitleInput').value.trim(),
+        price: document.getElementById('offerPriceInput').value.trim(),
+        oldPrice: document.getElementById('offerOldPriceInput').value.trim(),
+        store: document.getElementById('offerStoreInput').value,
+        note: document.getElementById('offerNoteInput').value.trim(),
+        validity: document.getElementById('offerValidityInput').value.trim(),
+        variants,
+        emoji: '🏷️',
+        createdAt: Date.now()
+      };
+
+      if (db && currentUser) {
+        await addDoc(getOffersCollection(), offer);
+      } else {
+        customOffers.unshift({ id: 'local-offer-' + Date.now(), ...offer });
+        renderOffers();
+      }
+      e.target.reset();
+      closeOfferModal();
+      showToast('Eigenes Angebot gespeichert');
+    });
+
+    // Start App
+    loadAutoOffers();
+    initFirebase();
+  </script>
+</body>
+</html>
