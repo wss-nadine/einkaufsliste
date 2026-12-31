@@ -228,19 +228,27 @@
             Aktuelle Wochenangebote für eure Märkte rund um den Hansaring & die Friedrich-Ebert-Straße.
           </p>
         </div>
-        <button
-          id="openNewOfferModalBtn"
-          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5 shrink-0"
-        >
-          <span>+</span> Eigenes Angebot
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="openImportModalBtn"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5"
+          >
+            <span>📥</span> Importieren
+          </button>
+          <button
+            id="openNewOfferModalBtn"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5"
+          >
+            <span>+</span> Eigenes Angebot
+          </button>
+        </div>
       </div>
 
       <!-- Notice Banner -->
       <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2">
         <span class="text-sm leading-none">ℹ️</span>
         <p>
-          <strong>Hinweis:</strong> Die vorinstallierten Angebote dienen als realistische Vorlage mit aktuellem Gültigkeitszeitraum. Ihr könnt jederzeit eigene Angebote inkl. Sorten/Varianten hinzufügen oder aktualisieren.
+          <strong>So übernehmt ihr echte Angebote:</strong> Öffnet unten euren Markt-Prospekt (oder kaufDA), kopiert eure Funde und fügt sie über <strong>„📥 Importieren“</strong> mit einem Klick auf die Liste – oder nutzt <strong>„+ Eigenes Angebot“</strong>.
         </p>
       </div>
 
@@ -507,6 +515,57 @@
     </div>
   </div>
 
+  <!-- kaufDA / Text Import Modal -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900">Angebote / kaufDA importieren</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Ein Artikel pro Zeile – Preise werden automatisch erkannt.</p>
+        </div>
+        <button id="closeImportModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="importForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ziel-Laden für alle importierten Einträge</label>
+          <select id="importStoreSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+            <option value="generell">Generell (ohne festen Laden)</option>
+            <option value="edeka">Edeka Hafenmarkt</option>
+            <option value="rewe">Rewe Hansaring</option>
+            <option value="lidl">Lidl Friedrich-Ebert-Str.</option>
+            <option value="dm">dm am Hansaring</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kopierte Liste einfügen</label>
+          <textarea
+            id="importTextInput"
+            rows="6"
+            required
+            placeholder="Beispiel:&#10;Kerrygold Butter 1,79 €&#10;Oatly Barista 1,49€&#10;2x Barilla Spaghetti 0,99 €"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 resize-none"
+          ></textarea>
+        </div>
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input id="importAsOfferCheck" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+          <span class="text-sm font-medium text-slate-700">Alle als Prospekt-Angebot markieren 🏷️</span>
+        </label>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="cancelImportBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+            Abbrechen
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            Alle hinzufügen
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- App Logic -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -533,6 +592,7 @@
         fullName: 'Edeka Hafenmarkt',
         address: 'Hansaring 52, 48155 Münster',
         validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
+        brochureUrl: 'https://www.edeka.de/eh/rhein-ruhr/edeka-hafenmarkt-hansaring-52/angebote.jsp',
         emoji: '🟡',
         badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300',
         activeTabClass: 'bg-yellow-400 text-blue-950 border-yellow-500 shadow-sm',
@@ -546,6 +606,7 @@
         fullName: 'Rewe Hansaring',
         address: 'Hansaring 59–65, 48155 Münster',
         validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
+        brochureUrl: 'https://www.rewe.de/angebote/muenster/',
         emoji: '🔴',
         badgeClass: 'bg-red-50 text-red-700 border-red-200',
         activeTabClass: 'bg-red-600 text-white border-red-600 shadow-sm',
@@ -559,6 +620,7 @@
         fullName: 'Lidl Friedrich-Ebert-Straße',
         address: 'Friedrich-Ebert-Straße 17, 48153 Münster',
         validity: 'Gültig: Mo., 28.12. – Sa., 02.01.',
+        brochureUrl: 'https://www.lidl.de/c/online-prospekte/s10005610',
         emoji: '🔵',
         badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
         activeTabClass: 'bg-blue-700 text-yellow-300 border-blue-800 shadow-sm',
@@ -572,6 +634,7 @@
         fullName: 'dm am Hansaring',
         address: 'Hansaring 52, 48155 Münster',
         validity: 'Gültig: Mo., 28.12. – Sa., 09.01.',
+        brochureUrl: 'https://www.dm.de/search?query=angebot',
         emoji: '🟣',
         badgeClass: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
         activeTabClass: 'bg-gradient-to-r from-teal-500 to-fuchsia-600 text-white border-transparent shadow-sm',
@@ -1330,12 +1393,26 @@
         .map((id) => {
           const s = STORES[id];
           return `
-            <div class="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-start justify-between gap-2 ${s.headerBorder}">
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-900 truncate">${s.fullName}</div>
-                <div class="text-[11px] text-slate-500 truncate">${s.address}</div>
+            <div class="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex flex-col gap-2 ${s.headerBorder}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-slate-900 truncate">${s.fullName}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${s.address}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0 whitespace-nowrap">${s.validity}</span>
               </div>
-              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0 whitespace-nowrap">${s.validity}</span>
+              ${
+                s.brochureUrl
+                  ? `<a
+                      href="${s.brochureUrl}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="w-full py-1.5 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center justify-center gap-1.5 transition"
+                    >
+                      <span>📖</span> Aktuellen Prospekt öffnen ↗
+                    </a>`
+                  : ''
+              }
             </div>
           `;
         })
@@ -1823,33 +1900,63 @@
       if (e.target.id === 'offerModal') closeOfferModal();
     });
 
-    document.getElementById('newOfferForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const variantsRaw = document.getElementById('offerVariantsInput').value.trim();
-      const variants = variantsRaw
-        ? variantsRaw.split(',').map((v) => v.trim()).filter(Boolean)
-        : [];
-      const offer = {
-        title: document.getElementById('offerTitleInput').value.trim(),
-        price: document.getElementById('offerPriceInput').value.trim(),
-        oldPrice: document.getElementById('offerOldPriceInput').value.trim(),
-        store: document.getElementById('offerStoreInput').value,
-        note: document.getElementById('offerNoteInput').value.trim(),
-        validity: document.getElementById('offerValidityInput').value.trim(),
-        variants,
-        emoji: '🏷️',
-        createdAt: Date.now()
-      };
-
-      if (db && currentUser) {
-        await addDoc(getOffersCollection(), offer);
-      } else {
-        customOffers.unshift({ id: 'local-offer-' + Date.now(), ...offer });
-        renderOffers();
+    // kaufDA / Text Import Modal Listeners
+    function openImportModal() {
+      const storeSelect = document.getElementById('importStoreSelect');
+      if (activeOfferFilter !== 'alle' && STORES[activeOfferFilter]) {
+        storeSelect.value = activeOfferFilter;
       }
+      const modal = document.getElementById('importModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeImportModal() {
+      const modal = document.getElementById('importModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    document.getElementById('openImportModalBtn').addEventListener('click', openImportModal);
+    document.getElementById('closeImportModalBtn').addEventListener('click', closeImportModal);
+    document.getElementById('cancelImportBtn').addEventListener('click', closeImportModal);
+    document.getElementById('importModal').addEventListener('click', (e) => {
+      if (e.target.id === 'importModal') closeImportModal();
+    });
+
+    document.getElementById('importForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawText = document.getElementById('importTextInput').value;
+      const store = document.getElementById('importStoreSelect').value;
+      const isOffer = document.getElementById('importAsOfferCheck').checked;
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^[\s\-•*]+/, '').trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) return;
+
+      for (const line of lines) {
+        // Automatisch Preise wie "1,79 €" oder "1.79€" herauslösen
+        const priceMatch = line.match(/(\d+[.,]\d{2}\s*€)/);
+        const price = priceMatch ? priceMatch[1].replace(/\s+/g, ' ').trim() : '';
+        let name = price ? line.replace(priceMatch[0], '').replace(/[-–—:]\s*$/, '').trim() : line;
+
+        // Automatisch Menge am Anfang wie "2x " erkennen
+        let qty = '';
+        const qtyMatch = name.match(/^(\d+\s*[xX×])\s+(.+)$/);
+        if (qtyMatch) {
+          qty = qtyMatch[1].replace(/\s+/g, '').toLowerCase();
+          name = qtyMatch[2].trim();
+        }
+
+        if (name) {
+          await addItem({ name, qty, price, store, isOffer });
+        }
+      }
+
       e.target.reset();
-      closeOfferModal();
-      showToast('Eigenes Angebot gespeichert');
+      closeImportModal();
+      setView('list');
+      showToast(`${lines.length} Einträge importiert!`);
     });
 
     // Start App
